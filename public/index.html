@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHARIF CONNECT Pairing</title><style>
+body{margin:0;background:#0b0e14;color:#f5f7fb;font:16px system-ui;padding:24px}main{max-width:560px;margin:8vh auto;background:#171d28;border:1px solid #293243;border-radius:22px;padding:26px}h1{font-size:30px}p{color:#aab4c5;line-height:1.5}label{display:block;margin:18px 0 7px;font-weight:700}input{width:100%;padding:14px;border-radius:11px;border:1px solid #394357;background:#0c1119;color:white;font:inherit;box-sizing:border-box}.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:11px;background:#25d366;color:#082414;font-weight:800;font:inherit}.warn{font-size:13px;color:#ffcb85}.out{padding:14px;background:#0b1119;border-radius:12px;margin-top:14px;word-break:break-word}
+</style></head><body><main><h1>SHARIF CONNECT</h1><h2>Request pairing code</h2><p>Owner-authorized pairing endpoint. Only request a code for a WhatsApp account you own and intend to link to this bot.</p>
+<label>Owner API key</label><input id="key" type="password" autocomplete="off" placeholder="Enter your private PAIR_API_KEY">
+<label>WhatsApp number (country code first)</label><input id="phone" inputmode="numeric" placeholder="International digits only">
+<button class="btn" id="go">Request pairing code</button><div class="out" id="out" hidden></div>
+<p class="warn">Never share pairing codes. A code links that WhatsApp account to the bot session. Do not expose this page as a public pairing-code generator.</p>
+<script>
+document.getElementById('go').onclick=async()=>{const out=document.getElementById('out');out.hidden=false;out.textContent='Requesting…';try{const r=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:document.getElementById('key').value,phone:document.getElementById('phone').value})});const d=await r.json();out.textContent=r.ok?'PAIRING CODE: '+d.code+' — '+d.message:(d.error||'Request failed');}catch(e){out.textContent='Could not reach bot backend.'}};
+</script></main></body></html>
