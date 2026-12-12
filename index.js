@@ -57,22 +57,41 @@ function isAllowed(text, allowedDomains) {
 }
 const logger = pino({ level: process.env.LOG_LEVEL || "info" });
 let activeSock = null;
+let waConnection = 'starting';
 
 // Private pairing-code endpoint. Keep PAIR_API_KEY secret; this is for the account owner,
 // not a public "pair anyone" service. Codes link the requesting WhatsApp account to this bot session.
 const app = express();
+// Render sits behind a trusted reverse proxy; enable one proxy hop so rate-limit
+// middleware can safely read the client IP from X-Forwarded-For.
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "10kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/api/pair", rateLimit({ windowMs: 60_000, limit: 3, standardHeaders: true, legacyHeaders: false }));
+app.get("/api/status", (_req, res) => {
+  const registered = Boolean(activeSock?.authState?.creds?.registered);
+  res.json({
+    backend: "online",
+    whatsapp: waConnection,
+    sessionLinked: registered,
+    pairingAvailable: Boolean(activeSock && !registered && waConnection !== "close")
+  });
+});
 app.post("/api/pair", async (req, res) => {
   const key = String(req.body?.key || "");
   if (!process.env.PAIR_API_KEY || key !== process.env.PAIR_API_KEY) {
     return res.status(401).json({ error: "Owner authorization required. Do not use this as a public pairing service." });
   }
-  const number = String(req.body?.phone || "").replace(/\\D/g, "");
+  const number = String(req.body?.phone || "").replace(/\D/g, "");
   if (number.length < 8 || number.length > 15) return res.status(400).json({ error: "Enter an international number with country code (8–15 digits)." });
-  if (!activeSock || activeSock.authState.creds.registered) {
-    return res.status(409).json({ error: "Pairing is unavailable: bot is not ready or this session is already linked. Use a separate bot deployment/session for another account." });
+  if (!activeSock) {
+    return res.status(503).json({ error: "WhatsApp socket has not initialized yet. Wait for the service to finish starting, then retry." });
+  }
+  if (activeSock.authState?.creds?.registered) {
+    return res.status(409).json({ error: "This Render bot session is already linked to WhatsApp. It is running as a linked device and cannot issue another pairing code. To pair a fresh owner account, clear the saved auth_info session from the Render persistent disk and restart; this logs out the current linked account." });
+  }
+  if (waConnection === "close") {
+    return res.status(503).json({ error: "WhatsApp connection is currently closed. Check Render logs for the disconnect reason, then retry after the bot reconnects." });
   }
   try {
     const code = await activeSock.requestPairingCode(number);
@@ -103,6 +122,8 @@ async function startBot() {
     markOnlineOnConnect: false,
     syncFullHistory: false
   });
+  // Expose the live socket to the authenticated pairing endpoint.
+  activeSock = sock;
 
   if (!sock.authState.creds.registered && PHONE_NUMBER) {
     setTimeout(async () => {
@@ -121,6 +142,7 @@ async function startBot() {
   sock.ev.on("creds.update", saveCreds);
 
   sock.ev.on("connection.update", ({ connection, lastDisconnect }) => {
+    if (connection) waConnection = connection;
     if (connection === "open") logger.info("WhatsApp connected successfully.");
     if (connection === "close") {
       const status = lastDisconnect?.error?.output?.statusCode;
