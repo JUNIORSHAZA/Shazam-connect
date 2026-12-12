@@ -3,8 +3,9 @@ body{margin:0;background:#0b0e14;color:#f5f7fb;font:16px system-ui;padding:24px}
 </style></head><body><main><h1>SHARIF CONNECT</h1><h2>Request pairing code</h2><p>Owner-authorized pairing endpoint. Only request a code for a WhatsApp account you own and intend to link to this bot.</p>
 <label>Owner API key</label><input id="key" type="password" autocomplete="off" placeholder="Enter your private PAIR_API_KEY">
 <label>WhatsApp number (country code first)</label><input id="phone" inputmode="numeric" placeholder="International digits only">
-<button class="btn" id="go">Request pairing code</button><div class="out" id="out" hidden></div>
+<button class="btn" id="go">Request pairing code</button><button class="btn" id="status" style="background:#293449;color:white">Check bot status</button><div class="out" id="out" hidden></div>
 <p class="warn">Never share pairing codes. A code links that WhatsApp account to the bot session. Do not expose this page as a public pairing-code generator.</p>
 <script>
+document.getElementById('status').onclick=async()=>{const out=document.getElementById('out');out.hidden=false;out.textContent='Checking…';try{const r=await fetch('/api/status');const d=await r.json();out.textContent='Backend: '+d.backend+' | WhatsApp: '+d.whatsapp+' | Session linked: '+d.sessionLinked+' | Pairing available: '+d.pairingAvailable;}catch(e){out.textContent='Could not reach backend.'}};
 document.getElementById('go').onclick=async()=>{const out=document.getElementById('out');out.hidden=false;out.textContent='Requesting…';try{const r=await fetch('/api/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:document.getElementById('key').value,phone:document.getElementById('phone').value})});const d=await r.json();out.textContent=r.ok?'PAIRING CODE: '+d.code+' — '+d.message:(d.error||'Request failed');}catch(e){out.textContent='Could not reach bot backend.'}};
 </script></main></body></html>
