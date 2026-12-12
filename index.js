@@ -61,9 +61,6 @@ let activeSock = null;
 // Private pairing-code endpoint. Keep PAIR_API_KEY secret; this is for the account owner,
 // not a public "pair anyone" service. Codes link the requesting WhatsApp account to this bot session.
 const app = express();
-// Render sits behind a trusted reverse proxy; enable one proxy hop so rate-limit
-// middleware can safely read the client IP from X-Forwarded-For.
-app.set("trust proxy", 1);
 app.use(express.json({ limit: "10kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/api/pair", rateLimit({ windowMs: 60_000, limit: 3, standardHeaders: true, legacyHeaders: false }));
