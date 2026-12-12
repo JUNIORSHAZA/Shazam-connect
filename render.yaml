@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: sharif-connect-pairing
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    disk:
+      name: sharif-whatsapp-session
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SESSION_DIR
+        value: /var/data/auth_info
+      - key: DATA_DIR
+        value: /var/data/data
+      - key: PAIR_API_KEY
+        sync: false
+      - key: WHATSAPP_NUMBER
+        sync: false
